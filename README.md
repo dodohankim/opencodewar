@@ -246,8 +246,22 @@ npm run dev                  # wrangler dev (http://localhost:8787)
 | `POST` | `/space/status` | 주인 작업 상태 하트비트 |
 | `POST` | `/space/admin` | 주인 권한: 강퇴·차단·잠금·방명록 비우기 |
 | `GET`  | `/space/ws?room=plaza\|<public_id>` | 광장·막사 WebSocket |
+| `POST` | `/mcp` | 원격 MCP 서버 (읽기 전용 도구: 리더보드·공개 프로필·교전) |
 
 집계 구간은 모두 **KST(UTC+9)** 기준이며, 주말 = 금·토·일.
+
+### 원격 MCP 서버
+
+MCP 를 지원하는 에이전트라면 플러그인 없이도 리더보드·공개 프로필·교전 순위를 물어볼 수 있습니다. 인증 없이 공개 데이터만 읽으며, 집계는 하지 않습니다.
+
+```bash
+# Claude Code
+claude mcp add --transport http opencodewar https://opencodewar.dev/mcp
+# Codex
+codex mcp add opencodewar --url https://opencodewar.dev/mcp
+```
+
+도구는 `get_leaderboard`·`get_profile`·`get_battle` 세 개입니다. 설계는 [DESIGN.md §28](DESIGN.md) 에 있습니다.
 
 ---
 

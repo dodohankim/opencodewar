@@ -48,6 +48,7 @@ import { handleIcon, iconHostFromPath } from './icon';
 import { isValidNickname } from './validate';
 import { handleSpaceAdmin, handleSpacePage, handleSpaceStatus, handleSpaceTicket, handleSpaceWs, spacePageRoom } from './space';
 import { handleAgentDocs, markdownForPage, notFound, wantsMarkdownPage, withVaryAccept } from './agents';
+import { MCP_PATH, handleMcp, mcpPreflight } from './mcp';
 
 /** 페이지·이미지 라우트는 GET/HEAD 둘 다 받는다 — HEAD 로 찔러보는 크롤러·링크체커가 404 를 받지 않도록. */
 const isPageRead = (method: string): boolean => method === 'GET' || method === 'HEAD';
@@ -71,6 +72,7 @@ export default {
     }
 
     if (request.method === 'OPTIONS') {
+      if (pathname === MCP_PATH) return mcpPreflight();
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
@@ -134,6 +136,10 @@ export default {
       }
       if (spacePageRoom(pathname) !== null && isPageRead(request.method)) {
         return await handleSpacePage(request, url, env);
+      }
+      // 원격 MCP(§28) — 공개 읽기 전용 도구. 다른 경로보다 앞에서 받는다(GET/DELETE 도 405 로 답해야 한다).
+      if (pathname === MCP_PATH) {
+        return await handleMcp(request, env, ctx);
       }
       if (pathname === '/health') {
         return json({ ok: true, service: 'open-code-war-api', ts: Date.now() });

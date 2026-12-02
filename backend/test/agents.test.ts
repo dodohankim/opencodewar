@@ -228,3 +228,11 @@ describe('router — 에이전트 표면 통합', () => {
     expect(await res.json()).toMatchObject({ error: 'not_found' });
   });
 });
+
+describe('원격 MCP 안내 (§28)', () => {
+  it('llms.txt 와 API 문서가 /mcp 를 안내하고, sitemap 목록에는 싣지 않는다', () => {
+    expect(LLMS_TXT).toContain('https://opencodewar.dev/mcp');
+    expect(API_DOC_MD).toContain('### POST /mcp');
+    expect(SITE_MAP.some((e) => e.path === '/mcp')).toBe(false);
+  });
+});

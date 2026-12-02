@@ -51,6 +51,12 @@
       "name": "TRACK_RATE_LIMITER",
       "namespace_id": "1001",
       "simple": { "limit": 60, "period": 60 }
+    },
+    // 원격 MCP(/mcp, DESIGN.md §28): IP당 60초 60회. 프로필·국가 보드 도구는 D1 을 친다.
+    {
+      "name": "MCP_RATE_LIMITER",
+      "namespace_id": "1002",
+      "simple": { "limit": 60, "period": 60 }
     }
   ],
   // 막사(§27): 방 1개 = Durable Object 1개 (SQLite 백엔드 — 무료 플랜은 SQLite DO 만 가능).

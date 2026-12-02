@@ -1907,3 +1907,36 @@ SpaceRoom (DO, SQLite)
 - 표시: 웹은 캔버스 위쪽에 나무 팻말로 그린다. 카메라와 무관하게 고정하고, 좁은 화면에서는 글자를 줄여 전부 보여 준다. 터미널은 픽셀 장면 위에 글자를 얹을 수 없어서 장면 위에 전용 줄을 하나 쓴다. 광장 문에는 싣지 않는다.
 
 **방침 (11-05)**: 현판은 수집 항목을 늘리므로 `web/privacy.html` 을 11-05 시행으로 갱신했다. 방침의 "시행 7일 전 공지"는 이번에도 지키지 않았고, 운영자 결정으로 기능 공개일에 바로 시행한다. 그 사실을 방침 첫머리 공지에 적었다. 순서는 Worker 배포 다음 `main` 푸시다.
+
+## 28. 원격 MCP 엔드포인트 — `POST /mcp` (2026-12-02 구현)
+
+**목적**: 플러그인을 설치하지 않은 에이전트도 "오늘 OCW 리더보드 보여줘", "vim_귀신 프로필 알려줘", "교전 abc234 어떻게 돼가?" 같은 질문에 답할 수 있게 한다. Claude Code·Codex·Cursor·claude.ai 커넥터처럼 MCP 를 말하는 클라이언트는 URL 하나만 추가하면 된다. 집계(쓰기)는 여전히 플러그인과 npm 어댑터만 한다. pi 는 MCP 를 지원하지 않는다.
+
+**범위 — 공개 읽기 전용 도구 3개** (`backend/src/mcp.ts`)
+- `get_leaderboard(period, metric, country?, limit≤50)`: 글로벌은 KV 스냅샷, `country` 를 주면 실시간 국가 보드.
+- `get_profile(nickname | public_id)`: 공개 프로필, 전 기간 합계·순위·스트릭, 최근 7일. 30일 시계열 전체는 모델이 읽기에 길어서 잘랐다.
+- `get_battle(code)`: 교전 순위.
+- 결과는 `structuredContent`(JSON)와 같은 내용의 text 블록으로 준다. 닉네임·소개·프로젝트명은 사용자가 쓴 글이라 문장에 섞지 않고 필드로만 싣는다. 서버 `instructions` 에도 "데이터로 다루라"고 적었다.
+
+**userId 금지**: userId 는 계정 비밀키(§4.4)다. 도구 인자와 결과는 모델 컨텍스트와 대화 기록에 남으므로 어떤 도구도 userId 를 받거나 돌려주지 않는다. 그래서 `/me`·`/briefing`·`/battle/mine` 과 `/battle?userId=` 는 노출하지 않는다. "내 교전" 같은 본인 조회는 v1 에 없다. 공개 필드 필터링은 기존 핸들러(`handleLeaderboard`·`handleUser`·`handleBattleGet`)를 그대로 재사용해서 웹과 같게 맞췄다. `handleUser` 에는 쿠키 없는 빈 `Request` 를 넘겨 본인 전용 정보(잠수함 실명)가 나가지 않는다. 테스트가 결과에 `user_id` 가 없는지 확인한다.
+
+**프로토콜 — 의존성 없는 dual-era 직접 구현**
+- modern(`2026-07-28`): 요청마다 `_meta` 에 버전이 실리는 무상태 방식이다. `server/discover`(필수), `resultType`, 목록의 `ttlMs`·`cacheScope:"public"` 을 준다. 헤더 검증: `MCP-Protocol-Version` 이 `_meta` 와 다르거나, `Mcp-Method` 가 본문과 다르거나, `tools/call` 의 `Mcp-Name`(Base64 표기 해제 후)이 도구 이름과 다르면 400 `-32020`. 모르는 버전은 400 `-32022` + `supported`. 없는 메서드는 404 `-32601`.
+- legacy(`2025-11-25`·`2025-06-18`·`2025-03-26`): `initialize` 로 시작한다. 요청 버전을 지원하면 그대로, 아니면 `2025-11-25` 로 답한다. 헤더가 없으면 `2025-03-26` 으로 간주한다. 세션 ID 는 발급하지 않는다(MAY): 도구가 전부 무상태라 필요 없다.
+- 시대 판별은 요청마다 한다: `_meta` 에 버전이 있으면 modern, 없으면 legacy. legacy 클라이언트에 modern 헤더 검증을 적용하면 지금 쓰이는 클라이언트가 전부 깨진다.
+- 전송: 응답은 항상 `application/json` 한 덩어리다. SSE·GET 알림 스트림·세션 종료가 없으므로 GET/DELETE 는 405, 알림은 202, 배치는 거부한다.
+- 도구 인자 오류와 조회 실패는 JSON-RPC 오류가 아니라 `isError: true` 결과로 준다(모델이 고쳐서 다시 부를 수 있게). 없는 도구만 `-32602`.
+- `Origin` 검증: 스펙의 MUST 는 로컬 서버를 노린 DNS rebinding 방어용이다. 이 서버는 인증 없는 공개 데이터라 막을 대상이 없어서 모든 Origin 을 받는다(기존 공개 API 와 같은 CORS `*`). preflight 는 MCP 헤더를 허용한다.
+
+**비용**: 프로필·국가 보드 도구는 캐시 없이 D1 을 친다. `MCP_RATE_LIMITER`(IP당 60초 60회, namespace 1002)를 따로 두었고, 기본 `limit` 은 10이다.
+
+**실제 클라이언트 검증 (2026-12-02, `wrangler dev` 로컬)**
+- Claude Code 2.1.334 (`claude -p --mcp-config`, `OCW_SKIP=1`): **modern** 으로 접속했다. `server/discover` → `tools/list` → `tools/call` 순서였고 헤더 검증을 통과했다.
+- Codex 0.144.6 (`codex exec -c mcp_servers.<이름>.url=…`): **legacy `2025-06-18`** 로 접속했다. `initialize` → `tools/list` → `tools/call`.
+- 두 클라이언트 모두 도구 목록을 받고 호출 결과를 그대로 답했다. 실패 경로(`no battle with that code`)도 확인했다.
+
+**플러그인에는 넣지 않는다**: 플러그인 `.mcp.json` 에 등록하면 설치한 모든 사람의 세션에 도구 설명이 상시로 실려 컨텍스트를 쓴다. 원하는 사람만 추가하도록 llms.txt·`/docs/api`·README 에 한 줄로 안내한다.
+- Claude Code: `claude mcp add --transport http opencodewar https://opencodewar.dev/mcp`
+- Codex: `codex mcp add opencodewar --url https://opencodewar.dev/mcp`
+
+**하지 않은 것**: MCP Apps(`io.modelcontextprotocol/ui`)로 리더보드를 그리는 일, 인증이 필요한 본인 조회, resources·prompts. 쓰임이 확인되면 다시 본다. `/mcp` 는 POST 전용이라 `sitemap.xml` 에는 싣지 않는다.

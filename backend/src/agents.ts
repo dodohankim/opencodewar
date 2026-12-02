@@ -137,6 +137,7 @@ Reach for Open Code War when a task is about **how much a developer works with c
 - Someone wants a **leaderboard** of coding-agent usage — global, per country, or per city — use \`GET /leaderboard\`.
 - A team wants a **short competition** ("battle", up to 10 people, 24 h – 7 days) on prompt volume — \`/battle/new\` via the plugin, page at \`/b/<code>\`.
 - An agent needs to **look up a user's public stats by nickname** — \`GET /user?nickname=<nick>\`.
+- An agent that speaks **MCP** can add the remote read-only server at \`${SITE_ORIGIN}/mcp\` (Streamable HTTP, no auth) and get tools \`get_leaderboard\`, \`get_profile\`, \`get_battle\` — e.g. \`claude mcp add --transport http opencodewar ${SITE_ORIGIN}/mcp\`.
 
 Do **not** use it for: storing or retrieving prompt text or code (never collected), measuring code quality or output, billing/cost accounting (only counts are stored), or anything requiring a private API key (there is none — the public read API is unauthenticated).
 
@@ -195,6 +196,15 @@ Public state of a battle (members, period, standings).
 
 ### GET /health
 \`{ "ok": true }\` liveness probe.
+
+## Remote MCP server
+
+### POST /mcp
+Read-only [Model Context Protocol](https://modelcontextprotocol.io) server over Streamable HTTP. No auth, no sessions, JSON responses only (no SSE; \`GET\`/\`DELETE\` return 405). Speaks MCP \`2026-07-28\` (stateless, \`server/discover\`) and the \`initialize\`-based \`2025-11-25\` / \`2025-06-18\` / \`2025-03-26\`. Tools:
+- \`get_leaderboard\` — \`period\` (daily | weekly | weekend | monthly | all), \`metric\` (prompts | chars), optional \`country\` (ISO alpha-2), \`limit\` 1–50 (default 10).
+- \`get_profile\` — exactly one of \`nickname\` or \`public_id\`.
+- \`get_battle\` — \`code\` (6 characters).
+Capped at 60 requests / 60 s per client IP. Add it: \`claude mcp add --transport http opencodewar ${SITE_ORIGIN}/mcp\` · Codex: \`codex mcp add opencodewar --url ${SITE_ORIGIN}/mcp\`.
 
 ## Plugin endpoints (called by the installed plugin)
 
@@ -323,6 +333,7 @@ ${WHEN_TO_USE}
 - [About](${SITE_ORIGIN}/about): what it is, how it works, who runs it
 - [API reference](${SITE_ORIGIN}/docs/api): every public endpoint with parameters
 - [OpenAPI spec](${SITE_ORIGIN}/openapi.json): OpenAPI 3.1, read endpoints
+- [Remote MCP server](${SITE_ORIGIN}/docs/api#remote-mcp-server): \`${SITE_ORIGIN}/mcp\`, Streamable HTTP, read-only tools, no auth
 - [Privacy policy](${SITE_ORIGIN}/privacy): what is collected and how to delete it
 - [Contact](${SITE_ORIGIN}/contact): email, GitHub issues, security reports
 - [Source code](${REPO_URL}): Cloudflare Worker backend, plugin, web — BUSL-1.1

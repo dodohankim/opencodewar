@@ -238,8 +238,22 @@ Serve `web/index.html` with any static server (it connects to the backend read A
 | `POST` | `/space/status` | owner work-status heartbeat |
 | `POST` | `/space/admin` | owner controls: kick · ban · lock · clear guestbook |
 | `GET`  | `/space/ws?room=plaza\|<public_id>` | plaza · barracks WebSocket |
+| `POST` | `/mcp` | remote MCP server (read-only tools: leaderboard · public profile · battle) |
 
 All aggregation windows are **KST (UTC+9)**; weekend = Fri · Sat · Sun.
+
+### Remote MCP server
+
+Any agent that speaks MCP can ask about the leaderboard, public profiles and battle standings without the plugin. It reads public data only, needs no auth, and does not collect anything.
+
+```bash
+# Claude Code
+claude mcp add --transport http opencodewar https://opencodewar.dev/mcp
+# Codex
+codex mcp add opencodewar --url https://opencodewar.dev/mcp
+```
+
+Tools: `get_leaderboard`, `get_profile`, `get_battle`. Design notes: [DESIGN.md §28](DESIGN.md).
 
 ---
 
