@@ -42,6 +42,7 @@ import {
   profilePath,
   visitorCountry,
   withVisitorCountry,
+  handleUsersSitemap,
 } from './og';
 import { handleIcon, iconHostFromPath } from './icon';
 import { isValidNickname } from './validate';
@@ -109,6 +110,9 @@ export default {
       const iconHost = iconHostFromPath(pathname);
       if (iconHost !== null && isPageRead(request.method)) {
         return await handleIcon(request, env, iconHost, ctx);
+      }
+      if (pathname === '/sitemap-users.xml' && isPageRead(request.method)) {
+        return await handleUsersSitemap(env);
       }
       // /u/<nickname> — 프로필 페이지(에셋에 없는 경로라 Worker 폴백으로 도달).
       const pathNick = nicknameFromPath(pathname);

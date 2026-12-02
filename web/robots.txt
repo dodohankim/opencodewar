@@ -20,3 +20,4 @@ Allow: /about
 Allow: /contact
 
 Sitemap: https://opencodewar.dev/sitemap.xml
+Sitemap: https://opencodewar.dev/sitemap-users.xml

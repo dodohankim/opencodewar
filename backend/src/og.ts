@@ -267,6 +267,10 @@ export async function handleProfilePage(
 
   const assetRes = await assetPromise;
   const contentType = assetRes.headers.get('Content-Type') ?? '';
+  if (!byNick && !byId && contentType.includes('text/html') && wantsKoreanRoot(url)) {
+    const out = asUtf8Html(koreanRootRewriter(country).transform(assetRes));
+    return country ? asPrivate(out) : out;
+  }
   if ((!byNick && !byId) || !contentType.includes('text/html')) return withVisitorCountry(assetRes, country);
 
   const row = await rowPromise;
@@ -328,4 +332,64 @@ export async function handleProfilePage(
     .transform(pageRes);
   const out = asUtf8Html(rewritten);
   return country ? asPrivate(out) : out;
+}
+
+/** 루트 한국어판(?lang=ko|kr). hreflang="ko" 가 가리키는 주소라 크롤러도 한국어 HTML 을 받아야 한다. */
+export function wantsKoreanRoot(url: URL): boolean {
+  const v = (url.searchParams.get('lang') ?? '').trim().toLowerCase();
+  return v === 'ko' || v === 'kr' || v.startsWith('ko-');
+}
+
+// web/index.html 의 T.ko 와 같은 문구 — 바꿀 땐 두 곳 같이.
+const KO_ROOT = {
+  title: 'Open Code War — Claude Code·Codex AI 코딩 리더보드',
+  desc: 'Claude Code·Codex·OpenCode·pi로 보낸 프롬프트 수, 글자 수, 연속 일수를 겨루는 공개 리더보드입니다. 숫자만 집계하고 프롬프트 내용은 받지 않습니다.',
+  slogan: '아무도 안 보는 당신의 열정을<br><b>광고해드립니다.</b>',
+  lede: 'Claude Code·Codex·OpenCode·pi를 얼마나 부려 먹었는지 겨루는 공개 리더보드입니다.',
+  tagline: '게재 항목은 시킨 횟수, 쓴 글자 수, 붙어 있은 날 수 세 가지입니다. 광고비도, 프롬프트 내용도, 코드도 안 받습니다. 받는 건 열정뿐입니다.',
+  url: `${SITE_ORIGIN}/?lang=ko`,
+};
+
+function koreanRootRewriter(country: string | null): HTMLRewriter {
+  const attr = (name: string, value: string) => ({ element(el: Element) { el.setAttribute(name, value); } });
+  const inner = (value: string, html = false) => ({ element(el: Element) { el.setInnerContent(value, { html }); } });
+  return new HTMLRewriter()
+    .on('html', attr('lang', 'ko'))
+    .on('meta[name="ocw-country"]', attr('content', country ?? ''))
+    .on('title', inner(KO_ROOT.title))
+    .on('link[rel="canonical"]', attr('href', KO_ROOT.url))
+    .on('meta[name="description"]', attr('content', KO_ROOT.desc))
+    .on('meta[property="og:title"]', attr('content', KO_ROOT.title))
+    .on('meta[property="og:description"]', attr('content', KO_ROOT.desc))
+    .on('meta[property="og:url"]', attr('content', KO_ROOT.url))
+    .on('meta[property="og:locale"]', attr('content', 'ko_KR'))
+    .on('meta[property="og:locale:alternate"]', attr('content', 'en_US'))
+    .on('meta[name="twitter:title"]', attr('content', KO_ROOT.title))
+    .on('meta[name="twitter:description"]', attr('content', KO_ROOT.desc))
+    .on('.banner [data-i18n-html="slogan"]', inner(KO_ROOT.slogan, true))
+    .on('.banner [data-i18n="lede"]', inner(KO_ROOT.lede))
+    .on('.banner [data-i18n="tagline"]', inner(KO_ROOT.tagline));
+}
+
+/**
+ * /sitemap-users.xml — 활동이 있는 등록 유저의 공개 프로필(/u/<nick>) 목록. 롱테일 검색 유입용.
+ * robots.txt 의 두 번째 Sitemap 줄이 가리킨다. 에셋에 없는 경로라 Worker 로 떨어진다.
+ */
+export async function handleUsersSitemap(env: Env): Promise<Response> {
+  const { results } = await env.DB.prepare(
+    `SELECT u.nickname AS nickname, MAX(s.day) AS last
+       FROM users u JOIN daily_stats s ON s.user_id = u.user_id
+      WHERE u.nickname IS NOT NULL AND s.prompts > 0
+      GROUP BY u.user_id
+      ORDER BY SUM(s.prompts) DESC
+      LIMIT 50000`,
+  ).all<{ nickname: string; last: string | null }>();
+  const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const urls = results
+    .map((r) => `  <url><loc>${esc(profileUrl(r.nickname))}</loc>${r.last ? `<lastmod>${esc(String(r.last).slice(0, 10))}</lastmod>` : ''}</url>`)
+    .join('\n');
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+  return new Response(xml, {
+    headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+  });
 }

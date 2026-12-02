@@ -2,7 +2,7 @@
 
 # ⚔️ Open Code War
 
-**Nobody sees your effort anymore. We put it on a board.**
+**Nobody sees your effort anymore. So we advertise it.**
 
 A record of every day you build with Claude Code, Codex, OpenCode or pi: times asked, characters written, days in a row (never the content).
 No money, no prompt text, no code — effort is the only thing we take.

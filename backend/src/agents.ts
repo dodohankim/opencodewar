@@ -257,7 +257,7 @@ We aim to answer email within 5 business days and privacy requests within the 10
 Open Code War has no phone line and no physical office open to the public; email and GitHub are the only official channels.
 `;
 
-export const HOME_MD = `# Open Code War — the contribution graph for the agent era
+export const HOME_MD = `# Open Code War — AI coding leaderboard for Claude Code, Codex & more
 
 > A live leaderboard of coding-agent activity. Tracks prompts, characters and time per project for Claude Code, Codex, OpenCode and pi — never the content.
 

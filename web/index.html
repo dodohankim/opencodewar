@@ -3,9 +3,13 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Open Code War — the contribution graph for the agent era</title>
-<meta name="description" content="Nobody sees your effort anymore. Open Code War puts it on a board — prompts, characters and streaks from Claude Code, Codex, OpenCode and pi. Never the content." />
+<title>Open Code War — AI coding leaderboard for Claude Code, Codex &amp; more</title>
+<meta name="description" content="A public leaderboard for AI coding effort: prompts, characters and streaks from Claude Code, Codex, OpenCode and pi. Counts only, never your prompt text." />
 <link rel="canonical" href="https://opencodewar.dev/" />
+<!-- 언어판: 한국어는 /?lang=ko 를 Worker(og.ts)가 한국어 메타·히어로로 재작성해 서빙한다. -->
+<link rel="alternate" hreflang="en" href="https://opencodewar.dev/" />
+<link rel="alternate" hreflang="ko" href="https://opencodewar.dev/?lang=ko" />
+<link rel="alternate" hreflang="x-default" href="https://opencodewar.dev/" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <script>
   // 저장된 수동 테마를 첫 페인트 전에 적용해 깜빡임(FOUC)을 막는다.
@@ -56,8 +60,8 @@
 <!-- Open Graph (Facebook, KakaoTalk, Slack, LinkedIn 등) -->
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Open Code War" />
-<meta property="og:title" content="Open Code War — the contribution graph for the agent era" />
-<meta property="og:description" content="Nobody sees your effort anymore. We put it on a board — prompts, characters and streak days from Claude Code, Codex, OpenCode and pi. No money, no prompt text, no code: effort is the only thing we take." />
+<meta property="og:title" content="Open Code War — AI coding leaderboard for Claude Code, Codex &amp; more" />
+<meta property="og:description" content="A public leaderboard for AI coding effort: prompts, characters and streaks from Claude Code, Codex, OpenCode and pi. Counts only, never your prompt text." />
 <meta property="og:url" content="https://opencodewar.dev/" />
 <!-- og.png 갈아끼울 때 ?v= 를 올려 소셜 스크래퍼 캐시 버스팅 (twitter:image · JSON-LD logo · backend/src/og.ts 폴백 · web/space.html 2곳까지 동시에) -->
 <meta property="og:image" content="https://opencodewar.dev/og.png?v=3" />
@@ -69,8 +73,8 @@
 
 <!-- Twitter / X -->
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Open Code War — the contribution graph for the agent era" />
-<meta name="twitter:description" content="Nobody sees your effort anymore. We put it on a board — prompts, characters and streaks from Claude Code, Codex, OpenCode and pi. Never the content." />
+<meta name="twitter:title" content="Open Code War — AI coding leaderboard for Claude Code, Codex &amp; more" />
+<meta name="twitter:description" content="A public leaderboard for AI coding effort: prompts, characters and streaks from Claude Code, Codex, OpenCode and pi. Counts only, never your prompt text." />
 <meta name="twitter:image" content="https://opencodewar.dev/og.png?v=3" />
 
 <!-- 구조화 데이터 (검색 리치 결과) -->
@@ -85,7 +89,7 @@
       "name": "Open Code War",
       "alternateName": "OCW",
       "url": "https://opencodewar.dev/",
-      "logo": "https://opencodewar.dev/og.png?v=3",
+      "logo": "https://opencodewar.dev/logo.png",
       "email": "contact@opencodewar.dev",
       "sameAs": ["https://github.com/dodohankim/opencodewar", "https://www.npmjs.com/package/open-code-war"],
       "contactPoint": [
@@ -100,7 +104,10 @@
       "url": "https://opencodewar.dev/",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Any",
-      "description": "Nobody sees your effort anymore. Open Code War puts it on a board — prompt counts, characters and streak days from Claude Code, Codex, OpenCode and pi. Privacy-first: no prompt content is collected, only counts.",
+      "description": "A public leaderboard for AI coding effort: prompt counts, characters and streak days from Claude Code, Codex, OpenCode and pi. Privacy-first: no prompt content is collected, only counts.",
+      "inLanguage": ["en", "ko"],
+      "screenshot": "https://opencodewar.dev/og.png?v=3",
+      "sameAs": ["https://github.com/dodohankim/opencodewar", "https://www.npmjs.com/package/open-code-war"],
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
       "publisher": { "@id": "https://opencodewar.dev/#org" },
       "softwareHelp": { "@type": "CreativeWork", "url": "https://opencodewar.dev/docs/api" }
@@ -176,6 +183,7 @@
   .banner .rule { color:var(--faint); overflow:hidden; white-space:nowrap; margin:4px 0 10px; }
   .banner p { margin:0; color:var(--dim); font-size:13px; }
   .banner .slogan { margin:0 0 7px; color:var(--fg); font-size:clamp(17px,3.4vw,25px); font-weight:700; letter-spacing:-0.01em; line-height:1.3; }
+  .banner .lede { margin:0 0 7px; color:var(--fg); font-size:14px; line-height:1.5; }
   .banner .slogan b { background:var(--rev-bg); color:var(--rev-fg); padding:0 7px; border-radius:3px; }
   /* 히어로 누적 카운터 — /leaderboard 의 totals 로 채운다. 값이 오기 전엔 hidden. */
   .tally { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 18px; margin:14px 0 2px; }
@@ -788,8 +796,9 @@
           </div>
           <div class="grass" id="grass"></div>
         </div>
-        <p class="slogan" data-i18n-html="slogan">Nobody sees your effort anymore.<br>We <b>put it on a board</b>.</p>
-        <p data-i18n="tagline">Three line items: times asked, characters written, days in a row. No money, no prompt text, no code — effort is the only thing we take.</p>
+        <p class="slogan" data-i18n-html="slogan">Nobody sees your effort anymore.<br>So <b>we advertise it</b>.</p>
+        <p class="lede" data-i18n="lede">A public leaderboard for how hard you drive Claude Code, Codex, OpenCode and pi.</p>
+        <p data-i18n="tagline">Three line items: times asked, characters written, days in a row. No ad fee, no prompt text, no code. Effort is the only thing we take.</p>
         <div class="tally" id="tally" hidden>
           <span class="tu" data-i18n="tally_lead">all players so far</span>
           <span class="tl"><span class="tn" id="tallyP">0</span><span class="tu" data-i18n="tally_p">prompts sent</span></span>
@@ -800,7 +809,7 @@
         <div class="hero-install">
           <span class="hi-cmd"><span class="hi-ps1">❯</span> /plugin marketplace add dodohankim/opencodewar</span>
           <button class="cmd-copy" id="heroCopy" type="button" title="copy command" aria-label="copy command">⧉</button>
-          <button class="hi-agents" id="heroAgents" type="button" data-i18n="hi_agents">for Claude Code — Codex · OpenCode · pi ↓</button>
+          <button class="hi-agents" id="heroAgents" type="button" data-i18n="hi_agents">Claude Code command · Codex / OpenCode / pi ↓</button>
         </div>
       </section>
 
@@ -1092,14 +1101,15 @@
   const T = {
     en: {
       langBtn: '한국어',
-      slogan: 'Nobody sees your effort anymore.<br>We <b>put it on a board</b>.',
-      tagline: 'Three line items: times asked, characters written, days in a row. No money, no prompt text, no code — effort is the only thing we take.',
+      slogan: 'Nobody sees your effort anymore.<br>So <b>we advertise it</b>.',
+      lede: 'A public leaderboard for how hard you drive Claude Code, Codex, OpenCode and pi.',
+      tagline: 'Three line items: times asked, characters written, days in a row. No ad fee, no prompt text, no code. Effort is the only thing we take.',
       me_ph: 'search nickname',
       rules1: '<b>Input = a prompt submit.</b> +1 each Enter; characters counted too.',
       rules2: '<b>No content collected.</b> Only the character count (a number) is sent.',
       rules3: "<b>Total & daily boards.</b> Every prompt ever counts on total; daily resets at 00:00 UTC.",
       install_legend: 'join · install',
-      hi_agents: 'for Claude Code — Codex · OpenCode · pi ↓',
+      hi_agents: 'Claude Code command · Codex / OpenCode / pi ↓',
       b_members: 'fighters', b_ended: 'ended', b_notfound: 'Battle not found — check the invite code.',
       b_remain: (h) => (h <= 24 ? `⏳ ${h}h left` : `⏳ D-${Math.ceil(h / 24)}`),
       b_join_legend: 'join this battle',
@@ -1173,7 +1183,8 @@
     ko: {
       langBtn: 'EN',
       slogan: '아무도 안 보는 당신의 열정을<br><b>광고해드립니다.</b>',
-      tagline: '게재 항목은 셋입니다 — 시킨 횟수, 쓴 글자 수, 붙어 있은 날 수. 광고비도, 프롬프트 내용도, 코드도 안 받습니다. 받는 건 열정뿐입니다.',
+      lede: 'Claude Code·Codex·OpenCode·pi를 얼마나 부려 먹었는지 겨루는 공개 리더보드입니다.',
+      tagline: '게재 항목은 시킨 횟수, 쓴 글자 수, 붙어 있은 날 수 세 가지입니다. 광고비도, 프롬프트 내용도, 코드도 안 받습니다. 받는 건 열정뿐입니다.',
       me_ph: '닉네임 검색',
       rules1: '<b>입력 = 프롬프트 제출.</b> 엔터마다 1점, 글자 수도 집계.',
       rules2: '<b>내용 미수집.</b> 글자 수(숫자)만 전송.',
