@@ -782,8 +782,8 @@
       <div class="controls">
         <div class="controlrow">
           <div class="tabs" role="tablist" aria-label="board period">
-            <button class="tab" data-board="all" aria-selected="true">total</button>
-            <button class="tab" data-board="daily" aria-selected="false">daily</button>
+            <button class="tab" data-board="all" aria-selected="false">total</button>
+            <button class="tab" data-board="daily" aria-selected="true">daily</button>
           </div>
           <a class="theme-toggle" href="/plaza" data-i18n="plaza_link">⛺ plaza</a>
         </div>
@@ -1210,7 +1210,7 @@
   };
   const t = (k) => (T[LANG] && T[LANG][k] !== undefined ? T[LANG][k] : T.en[k]);
 
-  let curBoard = 'all'; // 'all'(전체 기간) | 'daily'(UTC 하루) — 상단 total/daily 탭이 전환
+  let curBoard = 'daily'; // 'all'(전체 기간) | 'daily'(UTC 하루, 기본값) — 상단 total/daily 탭이 전환
   let curMetric = 'prompts';
   let curScope = 'global';   // global | country | city
   let curCountry = null;     // 선택된 국가코드
