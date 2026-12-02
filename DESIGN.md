@@ -1109,6 +1109,62 @@ pi·opencode 어댑터도 입력마다 `briefLine()` 을 부르던 것을 **프�
 - ⬜ 배포 후 `/briefing` 실호출량·D1 읽기 모니터링(§19.6 추정치 대비).
 - ⬜ 문구 A/B — 5순위(격차)가 가장 자주 걸릴 텐데 실제로 행동을 끌어내는지.
 
+### 19.13 표시 수단 갱신 — Claude Code 는 mod 기록 줄, pi 는 푸터 상시 표시 (2026-12-02)
+
+**Claude Code: 접두사 붙은 경고 대신 mod 의 기록 줄.** `systemMessage` 는 `SessionStart says:` 접두사가 붙은 경고로
+보인다(§19.8). 이미 막사 mod(`plugin/hooks/space.mjs`, §27)가 들어 있으므로 mod 가 `$.ui.log` 로 띄운다 →
+`⏺ open-code-war: 🎖 중사까지 70 프롬프트` 처럼 흐린 한 줄. Claude 는 이 줄을 읽지 않는다.
+
+- **두 번 뜨지 않는 이유 — 핸들러가 기존 훅보다 먼저 돈다.** mod 의 `classic.*` 핸들러는 `next(e)` 를 불러야 설정·플러그인
+  훅이 이어서 돈다(문서는 `PreToolUse` 순서를 명시하고 `Stop` 예시로 보여 준다. `SessionStart` 는 2.1.334 `startup` 에서
+  실측했고 `resume` 은 아직 확인하지 않았다). 핸들러가 `brief.mjs --line` 을 `$.process.run` 으로 돌려 "오늘 보여 줬다"
+  (`lastShownDay`)를 기록한 뒤 `next(e)` 를 부르므로, 뒤이은 `brief.mjs --hook` 은 하루 1회 가드(§19.12)에 걸려 침묵한다.
+- **터미널 CLI 에서만 맡는다.** `$.ui.log` 가 Desktop 에서 보이는지 문서로 확인하지 못했다. 줄을 소모했는데 안 보이면 그날
+  브리핑이 사라지므로, 확인한 곳에서만 맡는다. 그런데 **`classic.SessionStart` 는 `session.start` 보다 먼저 온다**(실측) →
+  `e.surface`·`isInteractive` 를 아직 모른다. 그래서 Claude Code 가 자기 프로세스에 넣는 `CLAUDE_CODE_ENTRYPOINT` 로 가른다:
+  터미널 `cli`(실측), Desktop `claude-desktop`(실행 중 프로세스에서 확인). `cli` 가 아니면 줄을 건드리지 않고 `next(e)`.
+  `-p` 가 `cli` 를 쓰더라도 그때는 `systemMessage` 도 화면에 보이지 않으므로 이전과 같다.
+- **폴백은 기존 훅이 그대로 맡는다.** mod 를 무시하는 2.1.287 미만, Desktop·VS Code, 그리고 built-in guard 가 로드되는 환경
+  (관리 설정이 있는 기기·Team/Enterprise 로그인 — 사용자가 설치한 mod 의 `classic.*` 훅이 돌지 않는다)에서는 `systemMessage`
+  로 뜬다. guard 환경에서는 `/plugin` 의 플러그인 상세·Errors 탭에 "classic.SessionStart 훅이 여기서는 돌지 않는다"는 안내가
+  보인다(2.1.299+). 핸들러 안의 오류(node 없음·타임아웃·거부)는 전부 `next(e)` 로 넘기고, `.catch` 도 `next(e)` 다.
+- matcher 는 `hooks.json` 과 같은 `startup|resume`. 테스트: `space.test.ts` 의 "브리핑:" 7건. 2.1.287·2.1.300·2.1.334 에서
+  `plugin validate`·`plugin test` 통과.
+- 실측(2.1.334, tmux 대화형 세션, briefing.json 백업·복원): `⏺ open-code-war: 🎖 중사까지 75 프롬프트` 1회만 표시,
+  `SessionStart:startup says:` 없음.
+
+**pi: 브리핑을 `session_start` 에서.** pi 에 `session_start` 이벤트가 생겨서(§19.7 표의 "SessionStart 없음"은 낡았다)
+첫 입력이 아니라 세션이 열릴 때 브리핑을 띄운다. `ctx.hasUI === false`(`-p`·JSON 모드)면 띄우지 않고, 이 이벤트가 없는
+구버전 pi 는 기존처럼 첫 입력 때 띄운다(프로세스당 1회 시도는 그대로).
+
+- 실측(pi 0.80.2, `pi -ne -e ./adapters/pi/ocw-track.ts`): 시작 직후 알림 확인.
+- ⚠️ pi 사용자에게는 npm 재발행(버전 올림)이 있어야 나간다.
+- **푸터 상시 표시줄(`ctx.ui.setStatus`, `OCW · KR 2위 · 하사 · 🔥32일`)은 만들어 확인까지 했지만 넣지 않기로 했다**
+  (2026-12-02 운영자 결정). 모든 pi 사용자 화면에 늘 붙는 줄이라 "보여 줄 변화가 있을 때만 한 줄"(§19.2-3)과 성격이 다르다.
+
+**Codex: `/ocw` 를 skill 로.** Codex 는 같은 `plugin/` 폴더를 설치하지만 `commands/` 를 읽지 않아서, Codex 사용자는
+Codex 안에서 프로필을 설정할 방법이 없었다. `plugin/codex-skills/ocw/SKILL.md` 를 `.codex-plugin/plugin.json` 의
+`"skills"` 로 가리킨다. Claude Code 는 기본으로 `skills/` 를 스캔하므로 같은 폴더에 두면 기존 `/ocw` 명령과 이름이
+겹친다 → 폴더를 분리했다. skill 은 셸로 `../../scripts/ocw-cli.mjs` 를 부르고, 상태를 바꾸는 명령은 사용자가 그 변경을
+요청했을 때만, `delete all` 은 명시적 확인 후에만 실행하라고 적었다.
+
+- 확인함: Codex 0.144.6 이 skill 을 `open-code-war:ocw` 로 모델 입력에 싣고 SKILL.md 경로를 함께 준다
+  (`codex debug prompt-input`), 설치 위치 기준 상대 경로로 CLI 가 실행된다.
+- 실측(Codex 0.144.6 `codex exec`, 격리 `CODEX_HOME`, 2026-12-02): `$ocw status` 와 자연어 "내 OCW 순위 알려줘" 둘 다
+  모델이 SKILL.md 를 읽고 `node <설치 경로>/scripts/ocw-cli.mjs "status"` 를 실행해 결과를 그대로 전달했다.
+  출력 속 `/ocw` 를 `$ocw` 로 바꿔 전하기도, 그대로 두기도 한다(지시를 일관되게 따르지는 않는다).
+- 실측: Codex 는 부모 프로세스의 환경변수를 훅에 넘긴다 → `OCW_SKIP=1 codex exec …` 는 집계되지 않는다
+  (집계 훅을 환경변수 기록 명령으로 바꿔 확인).
+- ⬜ 미확인: 상태를 바꾸는 명령(`nickname` 등)이 `~/.open-code-war/` 에 쓸 때 대화형 Codex 가 샌드박스 권한 승인을 묻는지.
+  실제 프로필이 바뀌므로 자동 테스트하지 않았다.
+
+**`network.hosts` — 보류(넣었다가 되돌렸다).** `plugin.json` 에 `opencodewar.dev`·`127.0.0.1` 을 선언하면
+`claude plugin validate` 와 설치 화면에 통신 대상이 보인다(v2.1.328+, 허용·차단 효과는 없다). 그러나 구버전으로 검증해 보니
+**2.1.70·2.1.100·2.1.120 은 `Unrecognized key: "network"` 로 매니페스트를 거부**했고, 2.1.150·2.1.175·2.1.200·2.1.280 은
+경고만 내고 무시했다(`npx @anthropic-ai/claude-code@<버전> plugin validate`, 2026-12-02). 거부되는 버전에서는 플러그인 전체가
+로드되지 않아 집계까지 멈출 수 있는데, 얻는 것은 표시뿐이다. 사용자 버전 분포를 모르므로 넣지 않는다.
+`engines`·`$schema` 등 다른 새 최상위 키도 같은 이유로 넣기 전에 구버전 검증을 먼저 한다.
+
 ---
 
 ## 20. 프로젝트별 프롬프트 추적 — "그날 그날 어디에 시간을 썼나" (2026-07-31)

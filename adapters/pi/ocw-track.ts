@@ -126,30 +126,41 @@ function track(prompt: string): void {
 }
 
 export default function (pi: any) {
-  // pi 에는 SessionStart 훅이 없다 — 확장 로드 시점에 한 번 미리 받아둔다.
+  // 확장 로드 시점에 한 번 미리 받아둔다(구버전 pi 에는 session_start 가 없었다).
   prefetchBrief();
 
   // 브리핑은 이 프로세스가 사는 동안 한 번만 시도한다 — 입력마다 node 를 띄우지 않기 위해서다.
   // 실제로 띄울지(하루 1회·같은 얘기 금지)는 brief.mjs 가 판정한다.
   let briefTried = false;
+  function tryBrief(ctx: any): void {
+    if (briefTried) return;
+    briefTried = true;
+    // 입력 처리·세션 시작을 기다리게 하지 않는다 — 뒤에서 조회하고 나오면 그때 띄운다.
+    void (async () => {
+      try {
+        const line = await briefLine();
+        if (line) ctx?.ui?.notify?.(line, 'info');
+      } catch {
+        // 브리핑 실패는 조용히 무시
+      }
+    })();
+  }
+
+  // session_start 를 지원하는 pi: 세션이 열릴 때(시작·새 세션·재개·포크). 이 이벤트가 없는 구버전은 아래 input 에서 브리핑만 띄운다.
+  pi.on('session_start', async (_event: any, ctx: any) => {
+    try {
+      if (ctx?.hasUI === false) return; // -p·JSON 모드는 화면이 없다
+      tryBrief(ctx);
+    } catch {
+      // 어떤 오류도 세션 시작을 막지 않는다
+    }
+  });
 
   pi.on('input', async (event: any, ctx: any) => {
     try {
       if (COUNTED_SOURCES.has(event?.source)) {
         track(typeof event?.text === 'string' ? event.text : '');
-
-        // 입력 처리를 기다리게 하지 않는다 — 뒤에서 조회하고 나오면 그때 띄운다.
-        if (!briefTried) {
-          briefTried = true;
-          void (async () => {
-            try {
-              const line = await briefLine();
-              if (line) ctx?.ui?.notify?.(line, 'info');
-            } catch {
-              // 브리핑 실패는 조용히 무시
-            }
-          })();
-        }
+        tryBrief(ctx);
       }
     } catch {
       // 어떤 오류도 입력 처리를 막지 않는다

@@ -785,6 +785,32 @@ export function register(on) {
     return next(e)
   })
 
+  // 세션 브리핑 한 줄(DESIGN.md §19.13)을 접두사 붙은 경고(systemMessage) 대신 흐린 기록 줄로 띄운다.
+  // classic.* 핸들러는 설정·플러그인 훅보다 먼저 돌고, next(e) 를 불러야 hooks.json 의 SessionStart 명령 훅이 이어서 돈다.
+  // 여기서 brief.mjs --line 이 "오늘 보여 줬다"를 기록하므로 뒤이은 brief.mjs --hook 은 하루 1회 가드에 걸려 침묵한다
+  // → 순서가 보장되니 두 번 뜨지 않는다. 조직 관리 환경(built-in guard)에서는 이 핸들러가 돌지 않아 기존 훅이 그대로 띄우고,
+  // 어떤 오류든 기존 경로로 넘긴다. 표시 경로는 로컬 캐시만 읽는다(§19.2).
+  on('classic.SessionStart', { source: ['startup', 'resume'] }, async ($, e, next) => {
+    // $.ui.log 가 보인다고 확인한 곳(터미널 CLI)에서만 맡는다. 이 이벤트는 session.start 보다 먼저 와서 e.surface 를 쓸 수 없다
+    // (2.1.334 실측) → Claude Code 가 자기 프로세스에 넣는 CLAUDE_CODE_ENTRYPOINT 로 가른다: 터미널 cli · Desktop claude-desktop.
+    // 그 밖이면 줄을 소모하지 않고 기존 훅(systemMessage)에 넘긴다. -p 가 cli 여도 그때는 기존 훅도 화면에 못 띄우므로 같다.
+    let entry
+    try {
+      entry = await $.env.get('CLAUDE_CODE_ENTRYPOINT')
+    } catch {
+      entry = undefined
+    }
+    if (entry !== 'cli') return next(e)
+    try {
+      const r = await $.process.run(['node', $.plugin.root + '/scripts/brief.mjs', '--line'], { timeoutMs: 5000 })
+      const line = r.exitCode === 0 ? String(r.stdout ?? '').trim() : ''
+      if (line) $.ui.log(line)
+    } catch {
+      // node 가 없거나 느리면 조용히 기존 훅에 맡긴다
+    }
+    return next(e)
+  }).catch(($, e, next) => next(e)) // 시간 초과 등으로 핸들러가 실패해도 기존 훅은 반드시 돈다(이미 불렀으면 그 결과를 그대로 쓴다)
+
   // 이 세션의 Claude 가 일하는 동안 내 병정은 타이핑 — 광장·남의 막사에서도 보인다
   on('turn.start', async ($, e, next) => {
     isWorking = true

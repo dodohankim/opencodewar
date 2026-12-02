@@ -187,7 +187,7 @@ test('영어: 시스템 문구와 계급은 영어, 채팅·닉네임은 원문'
   }
 })
 
-function stubEngine(on: any, sent: any[], locale = 'ko_KR.UTF-8', savedLang?: string, registered: any[] = []) {
+function stubEngine(on: any, sent: any[], locale = 'ko_KR.UTF-8', savedLang?: string, registered: any[] = [], logs: string[] = [], entry: string | null = 'cli') {
   on('command.register', (_: any, e: any) => {
     registered.push(e)
     return { value: { command: 'x' } }
@@ -197,11 +197,14 @@ function stubEngine(on: any, sent: any[], locale = 'ko_KR.UTF-8', savedLang?: st
   on('clock.now', () => ({ value: NOW }))
   on('clock.every', () => ({ value: {} }))
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.log', () => ({ value: undefined }))
+  on('ui.log', (_: any, e: any) => {
+    logs.push(e.text)
+    return { value: undefined }
+  })
   on('ui.toast', () => ({ value: undefined }))
   on('ui.focus', () => ({ value: undefined }))
   on('store.get', (_: any, e: any) => ({ value: e.key === 'lang' ? savedLang : undefined }))
-  on('env.get', (_: any, e: any) => ({ value: e.name === 'HOME' ? '/home/t' : e.name === 'LANG' ? locale : undefined }))
+  on('env.get', (_: any, e: any) => ({ value: e.name === 'HOME' ? '/home/t' : e.name === 'LANG' ? locale : e.name === 'CLAUDE_CODE_ENTRYPOINT' ? entry : undefined }))
   on('fs.read', () => ({ value: JSON.stringify({ userId: 'ocw_test0000', endpoint: 'http://127.0.0.1:8787' }) }))
   on('http.fetch', (_: any, e: any) => {
     sent.push({ url: e.url, body: e.init?.body })
@@ -290,3 +293,58 @@ test('/space sign: 인자 해석과 응답 문구', () => {
   expect(adminReply('sign_clear', '', { ok: true, sign: null })).toBe('현판을 내렸어요.')
   expect(adminReply('sign', '', { ok: false, error: 'empty_sign' })).toBe('현판에 쓸 문구를 입력해 주세요.')
 })
+
+// §19.13 세션 브리핑: classic.SessionStart 에서 brief.mjs --line 을 돌려 흐린 기록 줄로 띄우고, 항상 next(e) 로 기존 훅에 넘긴다.
+// 테스트 도구 규칙상 stub 은 첫 $ 호출 전에 모두 등록한다.
+async function fireBrief($: any, on: any, run: (e: any) => any, source = 'startup', entry: string | null = 'cli') {
+  const runs: any[] = []
+  const logs: string[] = []
+  let passed = 0
+  stubEngine(on, [], 'ko_KR.UTF-8', undefined, [], logs, entry)
+  on('process.run', (_: any, e: any) => { runs.push(e); return run(e) })
+  on('classic.SessionStart', () => { passed += 1; return {} })
+  // 실제 세션에서는 classic.SessionStart 가 session.start 보다 먼저 온다 — 그 순서 그대로 session.start 없이 쏜다
+  await $.classic.SessionStart({ source, session_id: 's1', hook_event_name: 'SessionStart' })
+  return { runs, logs, passed }
+}
+const LINE = () => ({ value: { exitCode: 0, stdout: '🎖 어제보다 3계단 올랐어요\n', stderr: '' } })
+
+test('브리핑: 문구가 있으면 기록 줄로 띄우고 기존 훅으로 넘긴다', async ($, on) => {
+  const r = await fireBrief($, on, LINE)
+  expect(r.runs.length).toBe(1)
+  expect(r.runs[0].argv.slice(-1)).toEqual(['--line'])
+  expect(String(r.runs[0].argv[1])).toContain('/scripts/brief.mjs')
+  expect(r.logs).toEqual(['🎖 어제보다 3계단 올랐어요'])
+  expect(r.passed).toBe(1)
+})
+
+test('브리핑: 보여 줄 게 없으면 아무것도 띄우지 않고 넘긴다', async ($, on) => {
+  const r = await fireBrief($, on, () => ({ value: { exitCode: 0, stdout: '', stderr: '' } }))
+  expect(r.logs).toEqual([])
+  expect(r.passed).toBe(1)
+})
+
+test('브리핑: process.run 이 거부돼도 기존 훅으로 넘긴다', async ($, on) => {
+  const r = await fireBrief($, on, () => ({ deny: 'no node' }))
+  expect(r.logs).toEqual([])
+  expect(r.passed).toBe(1)
+})
+
+test('브리핑: clear·compact 에서는 돌지 않는다 (hooks.json 의 startup|resume 과 같게)', async ($, on) => {
+  const r = await fireBrief($, on, LINE, 'clear')
+  expect(r.runs.length).toBe(0)
+  expect(r.passed).toBe(1)
+})
+
+for (const [name, entry] of [
+  ['Desktop', 'claude-desktop'],
+  ['VS Code', 'claude-vscode'],
+  ['entrypoint 모름', null],
+] as const) {
+  test(`브리핑: ${name} 에서는 줄을 소모하지 않고 기존 훅에 맡긴다`, async ($, on) => {
+    const r = await fireBrief($, on, LINE, 'startup', entry)
+    expect(r.runs.length).toBe(0)
+    expect(r.logs).toEqual([])
+    expect(r.passed).toBe(1)
+  })
+}
