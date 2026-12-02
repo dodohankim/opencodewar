@@ -138,6 +138,10 @@ Then start `codex`: the startup screen shows **"Hooks need review"** — pick
 **Trust all and continue**, otherwise the hook is silently skipped. Update with
 `codex plugin marketplace upgrade`.
 
+Profile and rank commands work in Codex too, through the same CLI. They ship as a skill (`open-code-war:ocw`)
+instead of a slash command: call it like `$ocw status`, or just ask ("what's my OCW rank?").
+The CLI reaches `opencodewar.dev` and writes `~/.open-code-war/`, so Codex may ask you to approve sandbox access.
+
 ### OpenCode · pi
 
 Both install from the single npm package `open-code-war`.

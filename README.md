@@ -149,6 +149,10 @@ codex plugin add open-code-war@opencodewar
 여기서 **Trust all and continue** 를 선택해야 훅이 동작합니다 — 선택 전에는 아무 경고 없이
 조용히 집계되지 않습니다. 최신화는 `codex plugin marketplace upgrade`.
 
+프로필 설정·순위 확인은 Codex 에서도 같은 CLI 로 합니다. 슬래시 커맨드 대신 skill(`open-code-war:ocw`)로
+들어 있어서 `$ocw status` 처럼 부르거나, "내 OCW 순위 알려줘" 처럼 말로 시키면 됩니다.
+CLI 는 `opencodewar.dev` 에 접속하고 `~/.open-code-war/` 에 설정을 쓰므로 샌드박스 권한 승인이 필요할 수 있습니다.
+
 ### OpenCode · pi
 
 둘 다 npm 패키지 `open-code-war` 하나로 설치합니다.

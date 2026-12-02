@@ -1,0 +1,4 @@
+interface:
+  display_name: "Open Code War"
+  short_description: "Profile, rank and battles on the Open Code War leaderboard"
+  default_prompt: "Show my Open Code War status."
