@@ -1165,6 +1165,12 @@ Codex 안에서 프로필을 설정할 방법이 없었다. `plugin/codex-skills
 로드되지 않아 집계까지 멈출 수 있는데, 얻는 것은 표시뿐이다. 사용자 버전 분포를 모르므로 넣지 않는다.
 `engines`·`$schema` 등 다른 새 최상위 키도 같은 이유로 넣기 전에 구버전 검증을 먼저 한다.
 
+**디렉토리 등재 필드 — 보류(사용자 결정).** Anthropic 플러그인 디렉토리는 `icon`·`documentationUrl`·`supportUrl`·
+`privacyPolicyUrl`·`termsOfServiceUrl` 을 `plugin.json` 키에서만 읽는다(아이콘 파일만 두는 방식으로는 부족하다).
+같은 날 검증해 보니 `icon`·`privacyPolicyUrl` 도 **2.1.70·2.1.120 에서 `Unrecognized keys` 로 거부**됐고 2.1.200 은 경고만 냈다.
+등재하려면 구버전 사용자의 플러그인이 통째로 안 뜨는 위험을 감수해야 하므로, 키를 넣을 시점(또는 등재 여부)은 운영자가 정한다.
+설치 한 줄(`/plugin install open-code-war --marketplace dodohankim/opencodewar`)은 README 에 이미 있다.
+
 ---
 
 ## 20. 프로젝트별 프롬프트 추적 — "그날 그날 어디에 시간을 썼나" (2026-07-31)
