@@ -2673,12 +2673,13 @@
     const pOf = (d) => (solo ? (((d.projects || {})[solo] || {}).prompts || 0) : d.prompts || 0);
     const cOf = (d) => (solo ? (((d.projects || {})[solo] || {}).chars || 0) : d.chars || 0);
     const vOf = (d) => (metric === 'chars' ? cOf(d) : pOf(d));
-    // 30일 내 활동이 있는 에이전트 — 2종 이상일 때만 스택 표시(1종이면 단색 막대)
+    // 30일 내 활동이 있는 에이전트 — 2종 이상일 때만 스택 표시(1종이면 단색 막대).
+    // 범례는 1종이어도 보여 준다(무슨 에이전트를 쓰는지 프로필에서 알 수 있게).
     const agents = agentsIn(days);
     const multi = !pjMode && agents.length >= 2;
     $('uAgentLegend').innerHTML = pjMode
       ? pjLegendHtml()
-      : multi
+      : agents.length
         ? agents.map((a) => `<span class="ag-i"><span class="ag-dot" style="background:${agColor(a)}"></span>${escapeHtml(a)}</span>`).join('')
         : '';
 
