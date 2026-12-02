@@ -255,6 +255,31 @@ export async function computeNewcomers(env: Env, now: number): Promise<Newcomer[
   }));
 }
 
+/**
+ * 에이전트별 사용자 수 — 메인 설치 박스의 에이전트 버튼에 붙는다.
+ * 전 기간 기준이고, 탈퇴한 유저의 행은 남지 않지만(handleDelete) 혹시 몰라 users 와 조인해 센다.
+ */
+export async function computeAgentUsers(env: Env): Promise<Record<string, number>> {
+  const result = await env.DB.prepare(
+    `SELECT s.agent AS agent, COUNT(DISTINCT s.user_id) AS n
+     FROM daily_stats s JOIN users u ON u.user_id = s.user_id
+     WHERE s.prompts > 0
+     GROUP BY s.agent`,
+  ).all<{ agent: string; n: number }>();
+  const out: Record<string, number> = {};
+  for (const r of result.results) out[r.agent] = Number(r.n) || 0;
+  return out;
+}
+
+/** 전 기간 누적 프롬프트·글자 수 — 메인 히어로 카운터용. 남아 있는 유저 기준(탈퇴분 제외). */
+export async function computeTotals(env: Env): Promise<{ prompts: number; chars: number }> {
+  const r = await env.DB.prepare(
+    `SELECT COALESCE(SUM(s.prompts), 0) AS prompts, COALESCE(SUM(s.chars), 0) AS chars
+     FROM daily_stats s JOIN users u ON u.user_id = s.user_id`,
+  ).first<{ prompts: number; chars: number }>();
+  return { prompts: Number(r?.prompts) || 0, chars: Number(r?.chars) || 0 };
+}
+
 /** 전 보드/지표를 계산해 스냅샷 객체 생성 */
 export async function buildSnapshot(env: Env): Promise<Snapshot> {
   const now = Date.now();
@@ -274,8 +299,12 @@ export async function buildSnapshot(env: Env): Promise<Snapshot> {
     ]);
     boards[type] = { period: periodOf(type, now), prompts, chars };
   }
-  const newcomers = await computeNewcomers(env, now);
-  return { builtAt: now, boards, newcomers };
+  const [newcomers, agentUsers, totals] = await Promise.all([
+    computeNewcomers(env, now),
+    computeAgentUsers(env),
+    computeTotals(env),
+  ]);
+  return { builtAt: now, boards, newcomers, agentUsers, totals };
 }
 
 export async function putSnapshot(env: Env, snap: Snapshot): Promise<void> {

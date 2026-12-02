@@ -102,4 +102,8 @@ export interface Snapshot {
   boards: Record<BoardType, BoardSnapshot>;
   /** 최근 7일 가입자(가입 순, 오래된 쪽부터). v6 이전 스냅샷엔 없다. */
   newcomers?: Newcomer[];
+  /** 에이전트별 사용자 수(전 기간, 그 에이전트로 프롬프트를 1번 이상 보낸 유저). 예전 스냅샷엔 없다. */
+  agentUsers?: Record<string, number>;
+  /** 전 기간 누적 합계(메인 히어로 카운터). 예전 스냅샷엔 없다. */
+  totals?: { prompts: number; chars: number };
 }

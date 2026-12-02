@@ -177,6 +177,34 @@
   .banner p { margin:0; color:var(--dim); font-size:13px; }
   .banner .slogan { margin:0 0 7px; color:var(--fg); font-size:clamp(17px,3.4vw,25px); font-weight:700; letter-spacing:-0.01em; line-height:1.3; }
   .banner .slogan b { background:var(--rev-bg); color:var(--rev-fg); padding:0 7px; border-radius:3px; }
+  /* 히어로 누적 카운터 — /leaderboard 의 totals 로 채운다. 값이 오기 전엔 hidden. */
+  .tally { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 18px; margin:14px 0 2px; }
+  .tally > .tu { flex-basis:100%; margin-bottom:-4px; }
+  .tally .tl { display:inline-flex; align-items:baseline; gap:6px; }
+  .tally .tn { color:var(--fg); font-size:clamp(20px,3.6vw,28px); font-weight:700; letter-spacing:-0.01em; font-variant-numeric:tabular-nums; }
+  .tally .tu { color:var(--dim); font-size:12.5px; }
+  .tally .teq { flex-basis:100%; color:var(--faint); font-size:12px; }
+  /* 히어로 부대 — 에이전트별 픽셀 병사 + 사용자 수(전 기간). /leaderboard 의 agentUsers 로 채운다.
+     누르면 아래 설치 박스가 그 에이전트로 바뀌고 그리로 스크롤한다. */
+  .troops { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; margin:14px 0 2px; }
+  .troop { font:inherit; display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 4px 9px;
+    background:transparent; border:1px solid var(--line); border-radius:6px; color:var(--dim); cursor:pointer; }
+  .troop:hover, .troop:focus-visible { border-color:var(--dim); color:var(--fg); }
+  .troop .tsol { position:relative; width:44px; height:44px; }
+  .troop .tsol .f { position:absolute; inset:0; }
+  .troop .tsol .f2 { opacity:0; }
+  .troop .tsol .f1 { animation:gait1 .52s linear infinite; }
+  .troop .tsol .f2 { animation:gait2 .52s linear infinite; }
+  .troop .tname { font-size:12px; white-space:nowrap; }
+  .troop .tcnt { color:var(--fg); font-size:17px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.2; }
+  .troop .tcnt.zero { color:var(--faint); font-size:12px; font-weight:400; line-height:20px; }
+  @media (prefers-reduced-motion: reduce) { .troop .tsol .f1, .troop .tsol .f2 { animation:none; } }
+  /* 좁은 화면: 칸이 좁아 "Claude Code" 가 넘친다 → 이름을 두 줄까지 허용하고 높이를 맞춘다 */
+  @media (max-width: 520px) {
+    .troops { gap:6px; }
+    .troop { padding:7px 2px 8px; }
+    .troop .tname { white-space:normal; text-align:center; font-size:11px; line-height:1.15; min-height:2.3em; display:flex; align-items:center; }
+  }
   .status { margin-top:14px; display:flex; flex-wrap:wrap; gap:6px 18px; font-size:12px; color:var(--dim); }
   .status b { color:var(--fg); font-weight:600; }
   .dotlive { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--ok); margin-right:6px; }
@@ -762,6 +790,13 @@
         </div>
         <p class="slogan" data-i18n-html="slogan">Nobody sees your effort anymore.<br>We <b>put it on a board</b>.</p>
         <p data-i18n="tagline">Three line items: times asked, characters written, days in a row. No money, no prompt text, no code — effort is the only thing we take.</p>
+        <div class="tally" id="tally" hidden>
+          <span class="tu" data-i18n="tally_lead">all players so far</span>
+          <span class="tl"><span class="tn" id="tallyP">0</span><span class="tu" data-i18n="tally_p">prompts sent</span></span>
+          <span class="tl"><span class="tn" id="tallyC">0</span><span class="tu" data-i18n="tally_c">characters written</span></span>
+          <span class="teq" id="tallyEq"></span>
+        </div>
+        <div class="troops" id="troops" role="group" aria-label="agents" hidden></div>
         <div class="hero-install">
           <span class="hi-cmd"><span class="hi-ps1">❯</span> /plugin marketplace add dodohankim/opencodewar</span>
           <button class="cmd-copy" id="heroCopy" type="button" title="copy command" aria-label="copy command">⧉</button>
@@ -1089,6 +1124,9 @@
       user_notfound: 'User not found.', user_error: "Can't load this profile.",
       no_activity: 'No activity in the last 30 days.', visit: 'Visit ↗', main_badge: 'MAIN',
       stack_project: 'projects', stack_agent: 'agents', pj_other: 'other',
+      agent_users_tip: '{n} users have sent prompts with this agent — click for install steps', agent_users_n: '{n} users',
+      troop_open: 'recruiting', troop_open_tip: 'No one yet — be the first. Click for install steps',
+      tally_lead: 'all players so far', tally_p: 'prompts sent', tally_c: 'characters written', tally_eq: '≈ the whole Harry Potter series, {n} times over',
       plaza_link: '⛺ plaza', space_visit: '⛺ visit barracks', ship_empty: 'your project here', you_tag: 'YOU', new_tip: 'joined within the last 7 days', me_until: 'to', me_top: 'top of this board',
       feed_legend: 'live activity', feed_rate: 'live · every 60s', feed_idle: 'idle',
       feed_wait: 'waiting', feed_none: 'nothing new', feed_new: (n) => `${n} new`,
@@ -1165,6 +1203,9 @@
       user_notfound: '해당 유저를 찾을 수 없습니다.', user_error: '프로필을 불러올 수 없습니다.',
       no_activity: '최근 30일 활동이 없습니다.', visit: '방문 ↗', main_badge: '메인',
       stack_project: '프로젝트', stack_agent: '에이전트', pj_other: '기타',
+      agent_users_tip: '이 에이전트로 프롬프트를 보낸 사용자 {n}명 — 누르면 설치 방법이 나옵니다', agent_users_n: '{n}명',
+      troop_open: '모집 중', troop_open_tip: '아직 아무도 없습니다. 첫 번째가 되어 보세요 — 누르면 설치 방법이 나옵니다',
+      tally_lead: '지금까지 모두 합쳐', tally_p: '번 시켰고', tally_c: '자를 썼습니다', tally_eq: '해리포터 시리즈 전권을 약 {n}번 쓴 분량입니다',
       plaza_link: '⛺ 광장', space_visit: '⛺ 막사 구경', ship_empty: '여기에 내 프로젝트', you_tag: 'YOU', new_tip: '가입한 지 7일 이내', me_until: '까지', me_top: '이 판의 1위',
       feed_legend: '참전 기록', feed_rate: 'live · 60초마다', feed_idle: '조용함',
       feed_wait: '대기 중', feed_none: '새 기록 없음', feed_new: (n) => `새 기록 ${n}건`,
@@ -1253,6 +1294,8 @@
     document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
     $('langBtn').textContent = t('langBtn');
     renderAuth(); // 로그인 버튼은 닉네임이 들어가 dynamic — data-i18n 으로 못 덮는다
+    if (troopData) renderTroops(troopData);
+    if (tallyData) renderTally(tallyData);
     if (editing) {
       renderProjRows(readProjRows()); // 프로젝트 행 placeholder 도 JS 생성이라 다시 그린다
       ccOptions = null; // 국가명 캐시 무효화 → 새 언어로 다시 뽑는다(고른 코드는 유지)
@@ -1299,6 +1342,8 @@
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       render(data);
+      if (data.agentUsers) renderTroops(data.agentUsers); // 글로벌 응답에만 실린다
+      if (data.totals) renderTally(data.totals);
     } catch (e) {
       $('board').innerHTML = `<div class="msg err">${t('error')}: ${API}<br>${t('error_hint')}</div>`;
       $('meBar').hidden = true;
@@ -1809,6 +1854,63 @@
     });
     d.appendChild(btn);
     return d;
+  }
+  // ── 히어로 누적 카운터 ──
+  // 해리포터 시리즈 7권 영어 원문 ≈ 108만 단어 ≈ 600만 자(공백 포함, 어림값). 비교 문구용.
+  const HP_SERIES_CHARS = 6_000_000;
+  let tallyShown = { prompts: 0, chars: 0 };
+  var tallyData = null; // 언어 전환 때 비교 문구를 다시 쓰려고 보관
+  function renderTally(tot) {
+    tallyData = tot;
+    const box = $('tally');
+    const p = Number(tot.prompts) || 0, c = Number(tot.chars) || 0;
+    if (p <= 0) { box.hidden = true; return; }
+    box.hidden = false;
+    const times = c / HP_SERIES_CHARS;
+    $('tallyEq').textContent = times >= 1 ? t('tally_eq').replace('{n}', times >= 10 ? Math.round(times) : times.toFixed(1)) : '';
+    // 처음 한 번만 0 → 값으로 굴려 올린다(이후 재조회는 바로 갱신). 모션 줄이기 설정이면 생략.
+    const from = tallyShown;
+    tallyShown = { prompts: p, chars: c };
+    const still = from.prompts > 0 || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) { $('tallyP').textContent = fmt(p); $('tallyC').textContent = fmt(c); return; }
+    const t0 = performance.now(), dur = 1200;
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      $('tallyP').textContent = fmt(Math.round(p * e));
+      $('tallyC').textContent = fmt(Math.round(c * e));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  // ── 히어로 부대: 에이전트별 픽셀 병사 + 사용자 수 ──
+  // key = 설치 박스 버튼(data-agent), id = 서버 agent 이름, army = 군복색 클래스
+  const TROOPS = [
+    { key: 'claude', id: 'claude-code', name: 'Claude Code', army: 'army-claude' },
+    { key: 'codex', id: 'codex', name: 'Codex', army: 'army-codex' },
+    { key: 'opencode', id: 'opencode', name: 'OpenCode', army: 'army-opencode' },
+    { key: 'pi', id: 'pi', name: 'pi', army: 'army-pi' },
+  ];
+  var troopData = null; // 언어 전환 때 다시 그리려고 보관(var: applyLang 이 먼저 불려도 TDZ 없음)
+  function renderTroops(map) {
+    troopData = map;
+    const box = $('troops');
+    box.innerHTML = TROOPS.map((tr, i) => {
+      const n = Number(map[tr.id]) || 0;
+      const cnt = n > 0
+        ? `<span class="tcnt">${escapeHtml(t('agent_users_n').replace('{n}', fmt(n)))}</span>`
+        : `<span class="tcnt zero">${escapeHtml(t('troop_open'))}</span>`;
+      const tip = n > 0 ? t('agent_users_tip').replace('{n}', n) : t('troop_open_tip');
+      return `<button class="troop" type="button" data-agent="${tr.key}" title="${escapeHtml(tip)}">` +
+        `<span class="tsol ${tr.army}">${gaitFrames(i)}</span>` +
+        `<span class="tname">${escapeHtml(tr.name)}</span>${cnt}</button>`;
+    }).join('');
+    box.hidden = false;
+    box.querySelectorAll('.troop').forEach((b) => b.addEventListener('click', () => {
+      const btn = document.querySelector(`.install .agent[data-agent="${b.dataset.agent}"]`);
+      if (btn) btn.click();
+      $('installBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
   }
   function renderInstallCmds(agent) {
     const wrap = $('installCmds');

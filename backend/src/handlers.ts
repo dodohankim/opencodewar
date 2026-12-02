@@ -214,6 +214,10 @@ export async function handleLeaderboard(url: URL, env: Env, ctx?: ExecutionConte
     ranking,
     // 최근 7일 가입자(퍼레이드 후미용). 보드·지표와 무관한 전역 목록.
     newcomers: snap.newcomers ?? [],
+    // 에이전트별 사용자 수(전 기간). 보드·지표와 무관한 전역 값.
+    agentUsers: snap.agentUsers ?? {},
+    // 전 기간 누적 합계(메인 히어로 카운터). 예전 스냅샷이면 null.
+    totals: snap.totals ?? null,
   });
 }
 
