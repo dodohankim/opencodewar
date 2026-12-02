@@ -1124,7 +1124,8 @@
       user_notfound: 'User not found.', user_error: "Can't load this profile.",
       no_activity: 'No activity in the last 30 days.', visit: 'Visit ↗', main_badge: 'MAIN',
       stack_project: 'projects', stack_agent: 'agents', pj_other: 'other',
-      agent_users_tip: '{n} users have sent prompts with this agent — click for install steps', agent_users_n: '{n} users',
+      agent_users_tip: '{n} users have sent prompts with this agent — click for install steps',
+      agent_users_tip1: '1 user has sent prompts with this agent — click for install steps', agent_users_n: '{n} users', agent_users_n1: '1 user',
       troop_open: 'recruiting', troop_open_tip: 'No one yet — be the first. Click for install steps',
       tally_lead: 'all players so far', tally_p: 'prompts sent', tally_c: 'characters written', tally_eq: '≈ the whole Harry Potter series, {n} times over',
       plaza_link: '⛺ plaza', space_visit: '⛺ visit barracks', ship_empty: 'your project here', you_tag: 'YOU', new_tip: 'joined within the last 7 days', me_until: 'to', me_top: 'top of this board',
@@ -1203,7 +1204,8 @@
       user_notfound: '해당 유저를 찾을 수 없습니다.', user_error: '프로필을 불러올 수 없습니다.',
       no_activity: '최근 30일 활동이 없습니다.', visit: '방문 ↗', main_badge: '메인',
       stack_project: '프로젝트', stack_agent: '에이전트', pj_other: '기타',
-      agent_users_tip: '이 에이전트로 프롬프트를 보낸 사용자 {n}명 — 누르면 설치 방법이 나옵니다', agent_users_n: '{n}명',
+      agent_users_tip: '이 에이전트로 프롬프트를 보낸 사용자 {n}명 — 누르면 설치 방법이 나옵니다',
+      agent_users_tip1: '이 에이전트로 프롬프트를 보낸 사용자 1명 — 누르면 설치 방법이 나옵니다', agent_users_n: '{n}명', agent_users_n1: '1명',
       troop_open: '모집 중', troop_open_tip: '아직 아무도 없습니다. 첫 번째가 되어 보세요 — 누르면 설치 방법이 나옵니다',
       tally_lead: '지금까지 모두 합쳐', tally_p: '번 시켰고', tally_c: '자를 썼습니다', tally_eq: '해리포터 시리즈 전권을 약 {n}번 쓴 분량입니다',
       plaza_link: '⛺ 광장', space_visit: '⛺ 막사 구경', ship_empty: '여기에 내 프로젝트', you_tag: 'YOU', new_tip: '가입한 지 7일 이내', me_until: '까지', me_top: '이 판의 1위',
@@ -1898,9 +1900,9 @@
     box.innerHTML = TROOPS.map((tr, i) => {
       const n = Number(map[tr.id]) || 0;
       const cnt = n > 0
-        ? `<span class="tcnt">${escapeHtml(t('agent_users_n').replace('{n}', fmt(n)))}</span>`
+        ? `<span class="tcnt">${escapeHtml(n === 1 ? t('agent_users_n1') : t('agent_users_n').replace('{n}', fmt(n)))}</span>`
         : `<span class="tcnt zero">${escapeHtml(t('troop_open'))}</span>`;
-      const tip = n > 0 ? t('agent_users_tip').replace('{n}', n) : t('troop_open_tip');
+      const tip = n === 1 ? t('agent_users_tip1') : n > 0 ? t('agent_users_tip').replace('{n}', n) : t('troop_open_tip');
       return `<button class="troop" type="button" data-agent="${tr.key}" title="${escapeHtml(tip)}">` +
         `<span class="tsol ${tr.army}">${gaitFrames(i)}</span>` +
         `<span class="tname">${escapeHtml(tr.name)}</span>${cnt}</button>`;
