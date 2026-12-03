@@ -121,6 +121,15 @@ export function notFound(request: Request, pathname: string): Response {
       headers: { 'Content-Type': 'application/json; charset=utf-8', Vary: 'Accept', ...CORS_HEADERS },
     });
   }
+  // 브라우저는 홈으로 돌려보낸다. 302 대신 404 상태 + 즉시 이동 HTML 을 써서
+  // 검색엔진이 없는 URL 을 홈의 사본(soft 404)으로 보지 않게 한다.
+  if (/text\/html/i.test(accept)) {
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=/"><title>404 — Open Code War</title><script>location.replace('/')</script></head><body><a href="/">Open Code War</a></body></html>`;
+    return new Response(html, {
+      status: 404,
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Accept' },
+    });
+  }
   return markdown(notFoundMarkdown(pathname), 404, { 'Cache-Control': 'no-store' });
 }
 
