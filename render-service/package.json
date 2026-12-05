@@ -11,6 +11,6 @@
     "puppeteer-core": "^23.11.1"
   },
   "engines": {
-    "node": "^22.23.4"
+    "node": "^22.23.5"
   }
 }
